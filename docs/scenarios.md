@@ -92,6 +92,20 @@ Use matching seeds and player counts. Keep node IDs stable to pair random stream
 
 In Node, call `sim.compare(baseline, candidate)`. The top-level pass flag means no newly failed checks. Inspect candidate.pass to see whether every original check passes. A positive completionChange means the completion fraction rose.
 
+## Check multiple seeds
+
+A scenario that passes with its original random seed may still fail with other seeds. Use `--seeds` with `check` to check 2–200 consecutive seeds, starting with the file's seed (the default seed of 42 for a Quarry config without one). Seeds wrap to zero after the maximum unsigned 32-bit seed, 4294967295. The project and its checks are unchanged.
+
+```sh
+node cli.js check examples/harbor-fixed.json --seeds 20
+node cli.js check examples/harbor-fixed.json --seeds 20 --json
+node cli.js check examples/tuned.json --seeds 20
+```
+
+The text summary shows the number of passing seeds (for example, `20/20 seeds passed`) and lists any failed seeds. JSON mode returns `startSeed`, `total`, `passed`, `failedSeeds` and `pass`. Exit 0 means all seeds passed, exit 1 means at least one failed, and exit 2 signals an invalid count or input. Without `--seeds`, check retains its single-seed output and behavior.
+
+For example, change the ferry cost in a copy of Harbor to 720. Seed 42 passes, but 14 of seeds 42–61 pass. A multi-seed check helps detect a fragile tune; it does not guarantee real-world player outcomes.
+
 ## Construct a project
 
 Use an object with version 1, a title (1–80 characters), a 32-bit unsigned seed, players (1–10,000), start (first node ID), currencies, profiles, nodes and checks. No implicit defaults. Names and IDs must be unique within their respective lists, start with an ASCII letter and contain up to 32 letters, digits, spaces, underscores or hyphens. Display titles can use Unicode. Unsupported keys are rejected.

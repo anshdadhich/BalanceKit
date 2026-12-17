@@ -8,7 +8,8 @@ try {
     '',
     'Commands:',
     '  run <config.json>                                Simulate the project and print the result',
-    '  check <config.json>                              Verify the project checks',
+    '  check <config.json> [--seeds <count>]             Verify the project checks',
+    '                                                   Check 2–200 consecutive seeds with --seeds',
     '  compare <baseline.json> <candidate.json>         Compare two scenarios',
     '  optimize <config.json> <node> <field> <min> <max> <steps>',
     '                                                   Try evenly spaced values for one node field',
@@ -62,6 +63,27 @@ try {
     throw Error(usage)
   const input=read(file)
   const bk=input?.version===1?require('./scenario'):require('./core')
+  if(action==='check'&&args.includes('--seeds')){
+    const count=Number(args[1])
+    if(args.length!==2||args[0]!=='--seeds'||!/^\d+$/.test(args[1])||!Number.isInteger(count)||count<2||count>200)
+      throw Error('--seeds requires a whole number between 2 and 200')
+    // Validate the original project and obtain the actual seed (Quarry has a default).
+    const first=bk.run(input)
+    const startSeed=first.seed??first.config.seed
+    const failedSeeds=first.pass?[]:[startSeed]
+    for(let i=1;i<count;i++){
+      const seed=(startSeed+i)>>>0
+      if(!bk.run({...input,seed}).pass)failedSeeds.push(seed)
+    }
+    const summary={startSeed,total:count,passed:count-failedSeeds.length,failedSeeds,pass:!failedSeeds.length}
+    if(json)console.log(JSON.stringify(summary,null,2))
+    else{
+      console.log(summary.passed+'/'+count+' seeds passed')
+      if(failedSeeds.length)console.log('Failed seeds: '+failedSeeds.join(', '))
+    }
+    if(!summary.pass)process.exitCode=1
+    return
+  }
   const [node,field,min,max,steps]=args
   const grid={node,field,min:Number(min),max:Number(max),steps:Number(steps)}
   if(['loot','combat','find','compare'].includes(action)&&!bk.loot)throw Error(action+' requires a scenario project')
