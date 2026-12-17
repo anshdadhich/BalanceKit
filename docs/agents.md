@@ -44,7 +44,7 @@ Expect two failures, then a proposed cost of 700, a passing candidate and zero r
 
 | Tool | Required arguments | Notes |
 | --- | --- | --- |
-| get_example | name | harbor, summit, foundry or mill |
+| get_example | name | foundry, gacha, harbor, mill, roguelite, summit or tutorial |
 | run_scenario | project | Full scenario object, never a file path |
 | find_players | project | Optional filter can include profile, node, outcome and limit |
 | replay_scenario | project, id | One-based ID |
