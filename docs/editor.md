@@ -31,7 +31,7 @@ For undo and redo, use Cmd instead of Ctrl on a Mac.
 
 Fit zooms out. Auto layout clears manual positions. Undo stores the previous 80 revisions. Renaming a node rewrites references but changes that node's random stream. A node referenced by a test requires removing or redirecting the test before deletion.
 
-The inspector edits numeric fields and routes. Project data exposes the full [scenario format](scenarios.md), including currencies and player profiles. Edit checks and Edit drops accept arrays of JSON objects. Apply changes validates the full project. Run scenario after changing inputs. An invalid project cannot replace a working one.
+The inspector edits numeric fields and routes. Upgrade nodes include Power bonus (0 if omitted); it increases later combat damage after purchase until prestige. Import Training Yard from examples/combat-upgrade.json to try both 0 and 1, then run the scenario to see the change in win rate. The combat Node report labels its standalone base-stat matchup separately from observed success. Project data exposes the full [scenario format](scenarios.md), including currencies and player profiles. Edit checks and Edit drops accept arrays of JSON objects. Apply changes validates the full project. Run scenario after changing inputs. An invalid project cannot replace a working one.
 
 ## Browser verification
 

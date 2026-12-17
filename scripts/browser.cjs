@@ -91,7 +91,37 @@ async function replayKeyboard(browser,filename,mobile){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }finally{await page.close()}
 }
+async function powerUpgrade(browser,filename,mobile){
+  const page=await browser.newPage({viewport:{width:mobile?375:1350,height:812}})
+  page.setDefaultTimeout(4000)
+  await page.goto(pathToFileURL(path.resolve(filename)).href)
+  const project=structuredClone(require('../examples/combat-upgrade.json'))
+  delete project.nodes[0].powerBonus
+  await page.locator('#openProject').click()
+  await page.setInputFiles('#scenarioFile',{
+    name:'training-yard.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(project))
+  })
+  await page.getByText('Training Yard',{exact:true}).waitFor()
+  const bonus=page.getByRole('spinbutton',{name:'Power bonus'})
+  assert.equal(await bonus.inputValue(),'0')
+  assert.match(await page.textContent('#notice'),/0% finished/)
+  await bonus.fill('1')
+  await bonus.press('Tab')
+  await page.locator('#runProject').click()
+  assert.match(await page.textContent('#notice'),/100% finished/)
+  await bonus.fill('1000000')
+  await bonus.press('Tab')
+  assert.match(await page.textContent('#notice'),/fight power plus all upgrade powerBonus/)
+  assert.equal(await bonus.inputValue(),'1')
+  await page.locator('[data-node="fight"]').click()
+  await page.locator('[data-view="detail"]').click()
+  assert.match(await page.locator('#studio').innerText(),/Base-stat matchup \(excludes purchased power bonuses\)/)
+  await page.close()
+}
 async function exercise(browser,filename){
+  await powerUpgrade(browser,filename,true)
+  await powerUpgrade(browser,filename,false)
   await replayKeyboard(browser,filename,true)
   await replayKeyboard(browser,filename,false)
   await keyboard(browser,filename,true)

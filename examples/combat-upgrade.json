@@ -1,0 +1,10 @@
+{
+  "version": 1, "title": "Training Yard", "seed": 42, "players": 100, "start": "forge",
+  "currencies": [{"name":"Coins","initial":10,"rate":0}],
+  "profiles": [{"name":"Recruit","weight":1,"activity":1,"skill":1,"patience":60}],
+  "nodes": [
+    {"id":"forge","type":"upgrade","currency":"Coins","cost":10,"multiplier":1,"powerBonus":1,"next":"fight"},
+    {"id":"fight","type":"combat","currency":"Coins","health":10,"power":4,"enemyHealth":9,"enemyPower":6,"critical":0,"interval":1,"reward":20}
+  ],
+  "checks":[{"node":"fight","metric":"success","min":0.9}]
+}

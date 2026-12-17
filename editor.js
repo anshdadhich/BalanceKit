@@ -41,7 +41,7 @@
   }
   function template(type,currency){
     switch(type){
-      case 'upgrade':return {currency,cost:50,multiplier:1.2}
+      case 'upgrade':return {currency,cost:50,multiplier:1.2,powerBonus:0}
       case 'market':return {currency,duration:120,limit:20,buildings:[{name:'Miner',cost:10,income:1,growth:1.2,cap:15},{name:'Factory',cost:80,income:10,growth:1.5,cap:5}]}
       case 'progression':return {currency,base:20,levels:5,growth:1.5,multiplier:1.2}
       case 'choice':return {currency,cost:0,appeal:1}
