@@ -208,11 +208,11 @@
     const n=node(),branch=['choice','combat'].includes(n.type)
     const names=s.nodes.filter(row=>row!==n).map(row=>row.id)
     const route=(key,label)=>'<label>'+label+'<select id="port-'+key+'"><option value="">'+(key==='fail'&&n.type==='combat'?'Defeat':'Finish')+'</option>'+select(names,n[key])+'</select></label>'
-    const fieldLabels={duration:'Duration (s)',cap:'Offline cap (s)',interval:'Turn (s)',critical:'Critical chance',enemyHealth:'Enemy health',enemyPower:'Enemy power'}
+    const fieldLabels={duration:'Duration (s)',cap:'Offline cap (s)',interval:'Turn (s)',critical:'Critical chance',enemyHealth:'Enemy health',enemyPower:'Enemy power',powerBonus:'Power bonus'}
     const f=Object.keys(sim.fields[n.type])
     el('inspector').innerHTML='<div class="line inspectorTitle"><h2>Inspector</h2><span class="kind">'+icon(n.type)+n.type+'</span></div><label>Name<input id="nodeId" maxlength="32"></label>'+
       (n.currency?'<label>Currency<select id="nodeCurrency">'+select(s.currencies.map(c=>c.name),n.currency)+'</select></label>':'')+
-      f.map(k=>numeric('edit-'+k,fieldLabels[k]||k[0].toUpperCase()+k.slice(1),n[k])).join('')+
+      f.map(k=>numeric('edit-'+k,fieldLabels[k]||k[0].toUpperCase()+k.slice(1),n[k]??0)).join('')+
       (n.buildings?'<button id="editBuildings">Edit '+n.buildings.length+' buildings</button>':'')+
       (n.items?'<button id="editDrops">Edit '+n.items.length+' drops</button>':'')+
       distribution()+'<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':branch?'Accept':'Next')+(branch?route('fail',n.type==='combat'?'Lose':'Skip'):'')+
@@ -411,7 +411,7 @@
         output.innerHTML+=table(['Item','Base','Any hit','Observed','Mean drops'],r.items.map((v,i)=>[esc(v.name),pct(v.base),pct(v.atLeastOne),pct(row.visits?row.hits[i]/row.visits:null),num(v.expected)]))
       }else if(n.type==='combat'){
         const r=sim.combat(s,n.id)
-        output.innerHTML+=table(['Profile','Win chance','Mean time','P90 win'],r.profiles.map(v=>[esc(v.name),pct(v.win),sec(v.meanSeconds),sec(v.p90WinSeconds)]))
+        output.innerHTML+='<p>Base-stat matchup (excludes purchased power bonuses).</p>'+table(['Profile','Win chance','Mean time','P90 win'],r.profiles.map(v=>[esc(v.name),pct(v.win),sec(v.meanSeconds),sec(v.p90WinSeconds)]))
       }else output.innerHTML+=table(['Node','Reach','P50','P90'],report.nodes.map(v=>[jump(v.id),pct(v.reach),sec(v.p50),sec(v.p90)]))
     }
     if(view==='tune')tune(n)
@@ -425,8 +425,9 @@
     output.innerHTML='<div class="tools"><label>'+esc(n.id)+' <select id="param">'+select(fields)+'</select></label>'+numeric('minVal','Min ',0)+numeric('maxVal','Max ',1)+numeric('steps','Steps ',11)+'<button id="search">Search</button></div><div id="proposal"></div>'
     const limits=()=>{
       const k=el('param').value,[lo,hi,int]=sim.fields[n.type][k]
-      el('minVal').value=Math.max(lo,int?Math.floor(n[k]/2):n[k]/2)
-      el('maxVal').value=Math.min(hi,Math.max(n[k],1))
+      const current=n[k]??0
+      el('minVal').value=Math.max(lo,int?Math.floor(current/2):current/2)
+      el('maxVal').value=Math.min(hi,Math.max(current,1))
     }
     el('param').onchange=limits
     limits()
@@ -435,7 +436,7 @@
       const proposal=el('proposal')
       try{
         const r=sim.optimize(s,{node:n.id,field,min:el('minVal').valueAsNumber,max:el('maxVal').valueAsNumber,steps:el('steps').valueAsNumber})
-        proposal.innerHTML='<p>'+field+' '+num(n[field])+' → '+num(r.value)+' · '+r.failures+' failed checks · '+r.results.length+' candidates</p><button id="accept">Apply candidate</button>'
+        proposal.innerHTML='<p>'+field+' '+num(n[field]??0)+' → '+num(r.value)+' · '+r.failures+' failed checks · '+r.results.length+' candidates</p><button id="accept">Apply candidate</button>'
         on('accept',()=>{
           const old=info()
           const heights=Array.from(document.querySelectorAll('.hist rect'),bar=>bar.getAttribute('height'))
@@ -443,7 +444,7 @@
           view='checks'
           run()
           const metric=['duration','cap','interval'].includes(field)?sec:num
-          el('delta').textContent=n.id+' '+field+' '+metric(n[field])+' → '+metric(r.value)+' · P90 '+sec(old.p90)+' → '+sec(info().p90)
+          el('delta').textContent=n.id+' '+field+' '+metric(n[field]??0)+' → '+metric(r.value)+' · P90 '+sec(old.p90)+' → '+sec(info().p90)
           el('checkBanner').focus()
           if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
             const chart=document.querySelector('.hist')
