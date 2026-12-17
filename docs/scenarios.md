@@ -57,6 +57,22 @@ node cli.js check examples/tutorial-fixed.json
 
 The first command reports two failed time checks and exits 1; the second passes and exits 0. Both have 100% completion. This shows why a tutorial pacing rule should check the first purchase separately from the whole run.
 
+## Overnight earnings: a short cap hides the return reward
+
+[Night Shift Bakery](../examples/overnight.json) uses seed 42 and models 100 identical players who return after eight hours. They start with no coins, earn 1 per second, and need 14,400 for the oven. At 100% offline efficiency, earnings are `min(duration, cap) × 1 coin/s`.
+
+- With a one-hour cap, eight hours away earn just 3,600 coins. The oven still needs 14,400 − 3,600 = 10,800 coins, or three hours of active waiting.
+- The [corrected scenario](../examples/overnight-fixed.json) changes only the cap to eight hours. Players earn 28,800 coins while away and can buy the oven immediately.
+
+Both runs reach 100% completion. The oven's 90th-percentile wait is 10,800 seconds vs. 0, so only the corrected scenario meets the 60-second return target. The sleep node still takes 28,800 seconds in both cases; the cap affects earnings, not time away.
+
+```sh
+node cli.js check examples/overnight.json
+node cli.js check examples/overnight-fixed.json
+```
+
+The first command exits 1 with a failed oven wait check. The second exits 0.
+
 ## Work an example by hand
 
 An Evening player in River Mill starts earning 1.6 timber and 0.8 grain per second. The first wheel costs 120 timber, so it takes 75 seconds. At purchase the grain wallet holds 60 and the timber rate doubles. The ten-minute break earns only 60 seconds of production because its cap is 120 seconds at half efficiency. That adds 192 timber and 48 grain. The silo requires another 72 grain, which takes 90 seconds. Rebuilding then restores the starting wallets, clears temporary upgrades and doubles both base rates. The second wheel takes 37.5 seconds.

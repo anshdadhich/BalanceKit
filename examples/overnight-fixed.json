@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "title": "Night Shift Bakery",
+  "players": 100,
+  "seed": 42,
+  "start": "sleep",
+  "currencies": [
+    {"name": "Coins", "rate": 1, "initial": 0}
+  ],
+  "profiles": [
+    {"name": "Overnight", "weight": 1, "activity": 1, "skill": 1, "patience": 14400}
+  ],
+  "nodes": [
+    {"id": "sleep", "type": "offline", "duration": 28800, "cap": 28800, "efficiency": 1, "next": "oven"},
+    {"id": "oven", "type": "upgrade", "currency": "Coins", "cost": 14400, "multiplier": 2}
+  ],
+  "checks": [
+    {"metric": "completion", "min": 1},
+    {"node": "oven", "metric": "p90", "max": 60}
+  ]
+}
