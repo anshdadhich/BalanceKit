@@ -26,7 +26,7 @@
   const purchase={cost:[0,1e9],multiplier:[0.1,10]}
   const fields={
     market:{duration:[1,31536000],limit:[1,100,true]},
-    upgrade:purchase,prestige:purchase,
+    upgrade:{...purchase,powerBonus:[0,1e6]},prestige:purchase,
     choice:{cost:[0,1e9],appeal:[0,5]},
     progression:{levels:[1,100,true],base:[1,1e9],growth:[1,3],multiplier:[1,3]},
     offline:{duration:[0,31536000],cap:[0,31536000],efficiency:[0,1]},
@@ -87,7 +87,10 @@
       if(n.type==='loot')allowed.push('items')
       if(n.type!=='loot'&&n.type!=='offline'){currency(n);allowed.push('currency')}
       record(n,allowed,n.id)
-      for(const [key,[min,max,int]] of Object.entries(spec))num(n[key],min,max,n.id+'.'+key,int)
+      for(const [key,[min,max,int]] of Object.entries(spec)){
+        if(key==='powerBonus'&&!Object.hasOwn(n,key))continue
+        num(n[key],min,max,n.id+'.'+key,int)
+      }
       for(const key of ['x','y'])if(key in n)num(n[key],0,20000,key)
       for(const key of ['next','fail'])if(key in n)insist(ids.has(n[key]),'Broken '+key+' link from '+n.id)
       if(n.type==='progression'){
@@ -114,6 +117,10 @@
       work++
       nodes.set(n.id,n)
     }
+    // A conservative project-wide bound, even across alternate routes and resets.
+    const totalBonus=s.nodes.reduce((sum,n)=>sum+(n.type==='upgrade'?n.powerBonus??0:0),0)
+    for(const n of s.nodes)if(n.type==='combat')
+      insist(n.power+totalBonus<=fields.combat.power[1],n.id+' power plus all upgrade powerBonus values must not exceed '+fields.combat.power[1])
     insist(work*s.players<=5000000,'Simulation exceeds 5 million operations. Reduce players or pulls.')
     const visited=new Set(),active=new Set()
     function visit(id){
@@ -178,7 +185,7 @@
     function accrue(seconds){
       for(const {name} of s.currencies)add(name,rates[name]*seconds)
     }
-    let elapsed=0,outcome='finished',cursor=s.start,prestige=1
+    let elapsed=0,outcome='finished',cursor=s.start,prestige=1,powerBonus=0
     while(cursor){
       const n=nodes.get(cursor),rng=stream(s.seed,id,cursor)
       const e={id:cursor,seconds:0,success:true}
@@ -243,12 +250,16 @@
             ledger[k].spent+=cost
             if(n.type==='prestige'){
               prestige*=n.multiplier
+              powerBonus=0
               for(const c of s.currencies){
                 ledger[c.name].reset+=wallet[c.name]-c.initial
                 wallet[c.name]=c.initial
                 rates[c.name]=c.rate*activity*prestige
               }
-            }else rates[k]*=n.multiplier
+            }else{
+              rates[k]*=n.multiplier
+              if(n.type==='upgrade')powerBonus+=n.powerBonus??0
+            }
           }
           insist(Number.isFinite(rates[k]),'Rate exceeds numeric precision')
           if(e.levels)e.levels.push({level:i+1,cost,seconds,success:e.success,rate:rates[k]})
@@ -262,7 +273,7 @@
           e.rounds++
           const critical=rng()<n.critical
           hits+=critical?2:1
-          enemy=n.enemyHealth-hits*(n.power*profile.skill)
+          enemy=n.enemyHealth-hits*((n.power+powerBonus)*profile.skill)
           if(enemy>0)hp=n.health-e.rounds*n.enemyPower
           if(detailed)e.timeline.push({round:e.rounds,critical,health:Math.max(0,hp),enemy:Math.max(0,enemy)})
         }while(enemy>0&&hp>0&&e.rounds<500)
@@ -397,7 +408,10 @@
       record(build,['name','health','power','critical','interval'],'build')
       const {name,...stats}=build
       const spec={...n,...stats}
-      compile({...s,nodes:s.nodes.map(row=>row.id===id?spec:row)})
+      // The project was already validated above. A standalone build is
+      // independent of route upgrades, including when validating its power.
+      compile({...s,nodes:s.nodes.map(row=>row.id===id?spec:
+        row.type==='upgrade'?{...row,powerBonus:0}:row)})
       return {name,...summarize(spec)}
     })}
   }
@@ -475,7 +489,7 @@
         const bound=c.value<(c.min??0)?c.min:c.max
         return total+Math.abs(c.value-bound)/Math.max(1,bound)
       },0)
-      const distance=Math.abs(target[field]-value)
+      const distance=Math.abs((target[field]??0)-value)
       results.push({value,failures:failed.length,error})
       if(!best||failed.length<best.failures||failed.length===best.failures&&
         (error<best.error||error===best.error&&distance<best.distance))
