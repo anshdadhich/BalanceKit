@@ -8,10 +8,11 @@ const registry=[]
 function register(name,description,properties,invoke,required){
   registry.push({name,description,inputSchema:object(properties,required),invoke})
 }
-const samples={foundry:require('./examples/foundry.json'),harbor:require('./examples/harbor.json'),mill:require('./examples/mill.json'),summit:require('./examples/summit.json')}
-register('get_example','Return a complete Foundry, Harbor, Mill or Summit scenario for the other scenario tools.',
+const samples=Object.fromEntries(['foundry','gacha','harbor','mill','roguelite','summit','tutorial'].map(name=>[name,require('./examples/'+name+'.json')]))
+const sampleNames=Object.keys(samples).slice(0,-1).join(', ')+' or '+Object.keys(samples).at(-1)
+register('get_example','Return a complete built-in scenario for the other scenario tools: '+sampleNames+'.',
   {name:{type:'string',enum:Object.keys(samples)}},args=>{
-    if(typeof args.name!=='string'||!Object.hasOwn(samples,args.name))throw Error('Choose foundry, harbor, mill or summit')
+    if(typeof args.name!=='string'||!Object.hasOwn(samples,args.name))throw Error('Choose '+sampleNames)
     return samples[args.name]
   })
 register('run_scenario','Evaluate a scenario, including its checks, mean currency ledger, outcome counts and profile breakdown.',
