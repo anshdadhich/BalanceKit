@@ -95,6 +95,33 @@ test('compare names the second file when its JSON is broken',t=>{
   assert.match(r.stderr,/^broken candidate\.json: .+/)
 })
 
+test('optimize prints the node, field, value and whether all checks pass',()=>{
+  const r=run(['optimize','examples/harbor.json','ferry','cost','600','1150','12'])
+  assert.equal(r.status,0,r.stderr)
+  assert.deepEqual(r.stdout.trim().split('\n'),['ferry cost: 700','All checks passed.'])
+  const quarry=run(['optimize','examples/quarry.json'])
+  assert.equal(quarry.status,0,quarry.stderr)
+  assert.deepEqual(quarry.stdout.trim().split('\n'),['Surcharge: 6 -> 2.15','All checks passed.'])
+})
+
+test('optimize with no passing value names the closest value and the failing checks',()=>{
+  const r=run(['optimize','examples/harbor.json','ferry','cost','1100','1150','3'])
+  assert.equal(r.status,1,r.stderr)
+  assert.match(r.stdout,/^ferry cost: no value passed$/m)
+  assert.match(r.stdout,/^Closest value: 1100$/m)
+  assert.match(r.stdout,/^FAIL ferry P90 time is .+, above the limit of 2m 30s\.$/m)
+  assert.match(r.stdout,/^FAIL Project P90 time is .+, above the limit of /m)
+})
+
+test('optimize --json prints the full report and keeps the exit code',()=>{
+  for(const [status,...args] of [[0,'ferry','cost','600','1150','12'],[1,'ferry','cost','1100','1150','3']]){
+    const r=run(['optimize','examples/harbor.json',...args,'--json'])
+    assert.equal(r.status,status,r.stderr)
+    const result=JSON.parse(r.stdout)
+    for(const key of ['value','failures','error','report','config','results'])assert.ok(key in result,key)
+  }
+})
+
 test('check --seeds reports every seed for scenario and Quarry files',()=>{
   for(const name of ['harbor-fixed','tuned']){
     const file='examples/'+name+'.json'

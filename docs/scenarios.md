@@ -18,7 +18,21 @@ node cli.js check harbor.json
 
 On Windows PowerShell, `>` can save UTF-16 text that `check` cannot read, so pipe through `Out-File` instead: `node cli.js example harbor | Out-File harbor.json -Encoding utf8`. Running `node cli.js example` with no name lists the available scenarios (only scenario projects; `examples/builds.json` and similar non-scenario files are left out). An unknown name prints the available names and exits 2.
 
-Run prints the cohort report. Check prints a short summary. Use `check --json` for the original JSON report. Check exits 1 on missed bounds and optimize exits 1 when no sampled candidate passes, even though its JSON includes a best attempt. Invalid input returns 2. Inspect uses one-based IDs and includes state after every node. Optimize prints the proposed config, full verification report and sampled points. It never writes the source file. Save just the returned config object to rerun the candidate.
+Run prints the cohort report. Check and optimize print a short summary. Use `check --json` or `optimize --json` for the full JSON report. Check exits 1 on missed bounds and optimize exits 1 when no sampled candidate passes, even though its JSON includes a best attempt. Invalid input returns 2. Inspect uses one-based IDs and includes state after every node. Optimize prints the node, the field, the value it picked and whether all checks pass. When no value passes, it says so, then shows the closest value and the checks that still fail. It never writes the source file. Save just the returned config object to rerun the candidate.
+
+```
+$ node cli.js optimize examples/harbor.json ferry cost 600 1150 12
+ferry cost: 700
+All checks passed.
+
+$ node cli.js optimize examples/harbor.json ferry cost 1100 1150 3
+ferry cost: no value passed
+Closest value: 1100
+FAIL ferry P90 time is 4m 4.8s, above the limit of 2m 30s.
+FAIL Project P90 time is 8m 6.7s, above the limit of 7m 50s.
+```
+
+Crystal Quarry configs take no node or field, so optimize shows the surcharge before and after instead, for example `Surcharge: 6 -> 2.15`. Scripts that parsed the old plain output should add `--json`, which prints exactly the JSON that plain optimize printed before. The same applies to `check --json`.
 
 ## Competing purchases
 
