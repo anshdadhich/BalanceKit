@@ -81,16 +81,78 @@ Every ledger column is a per-player mean, including players who stopped early. F
 
 ## Catch a regression in CI
 
+Run balance checks in GitHub Actions so a change that breaks pacing fails the build before merge.
+
+### Run `check` on a scenario in another repository
+
+Add a workflow file such as `.github/workflows/balance-check.yml` in your repository to run BalanceKit's `check` command against your scenario file on pushes and pull requests:
+
+```yaml
+name: Balance check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  balance-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run scenario balance check
+        run: npx --yes balancekit check path/to/scenario.json
+```
+
+Replace `path/to/scenario.json` with your scenario file path (and pin a specific `balancekit` version if you want locked CI runs).
+
+### Compare against a baseline file
+
+To catch regressions relative to a saved baseline scenario or baseline file, use `compare` in a second workflow or step:
+
+```yaml
+name: Balance regression check
+
+on:
+  pull_request:
+
+jobs:
+  balance-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Compare scenario against baseline
+        run: npx --yes balancekit compare baseline/scenario.json path/to/scenario.json
+```
+
+Inside this repository, you can also run `node cli.js compare` and `node cli.js check` directly:
+
 ```sh
 node cli.js compare examples/harbor.json examples/harbor-fixed.json
 node cli.js check examples/harbor-fixed.json
 ```
 
-Compare uses the **baseline's checks** for both projects. It exits 1 only if a previously passing check starts failing. Existing failures are reported but do not block an unrelated change. Reverse the arguments above to reproduce two regressions. Use the separate check command to require all candidate checks to pass, including new ones. Both commands exit 2 for invalid inputs.
+`compare` uses the **baseline's checks** for both projects and exits `1` only if a previously passing check starts failing. Existing failures are reported but do not block an unrelated change. Reversing the arguments reproduces regressions, while `check` requires all candidate checks to pass, including new ones.
 
 Use matching seeds and player counts. Keep node IDs stable to pair random streams. If a referenced node was removed, the comparison rejects the incompatible project. Plan a reviewed migration of the baseline rather than silently dropping tests.
 
-In Node, call `sim.compare(baseline, candidate)`. The top-level pass flag means no newly failed checks. Inspect candidate.pass to see whether every original check passes. A positive completionChange means the completion fraction rose.
+In Node, call `sim.compare(baseline, candidate)`. The top-level `pass` flag means no newly failed checks. Inspect `candidate.pass` to see whether every original check passes. A positive `completionChange` means the completion fraction rose.
+
+### Exit codes (`0`, `1`, and `2`)
+
+- **Exit code `0`:** All required checks pass (for `check`), or no previously passing checks regressed (for `compare`).
+- **Exit code `1`:** One or more checks failed or missed bounds (for `check`), a previously passing check regressed (for `compare`), or no sampled candidate passed (for `optimize`).
+- **Exit code `2`:** Invalid input, bad arguments, missing/unreadable files, or incompatible scenarios during comparison.
 
 ## Check multiple seeds
 
