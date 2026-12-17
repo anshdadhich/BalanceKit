@@ -179,14 +179,22 @@ Use an object with version 1, a title (1–80 characters), a 32-bit unsigned see
 
 | Type | Fields | Behavior |
 | --- | --- | --- |
-| upgrade | currency, cost, multiplier | Save until affordable, deduct cost and multiply that currency’s rate. An unreachable purchase blocks. Waiting beyond patience ends the run after the patience interval. |
+| upgrade | currency, cost, multiplier, optional powerBonus | Save until affordable, deduct cost, multiply that currency’s rate and add the power bonus once. An unreachable purchase blocks. Waiting beyond patience ends the run after the patience interval. |
 | progression | currency, levels, base, growth, multiplier | Each level starting at one costs ceil(base × growth^(level−1)). Each completed purchase multiplies the earning rate. Patience applies separately per level. A failure stops progression. |
 | market | currency, duration, limit, buildings | Buy repeatable producers according to the profile policy. |
 | choice | currency, cost, appeal | If affordable, take the optional route with probability min(1, appeal × profile preference). Accepting spends cost and follows next. Otherwise follow fail immediately without spending. Omitted routes end successfully. |
-| prestige | currency, cost, multiplier | Pay as above. Multiply the permanent rate factor, restore initial wallets, and reapply the permanent factor to all original profile rates. |
+| prestige | currency, cost, multiplier | Pay as above. Multiply the permanent rate factor, restore initial wallets, clear all accumulated power bonuses, and reapply the permanent factor to all original profile rates. |
 | offline | duration, cap, efficiency | Elapse duration seconds. Earn for min(duration, cap) × efficiency seconds. |
 | combat | health, power, enemyHealth, enemyPower, critical, interval, currency, reward, optional fail | Each interval, the player acts first. A critical hit doubles damage. A surviving opponent responds. Win awards currency, loss takes fail or ends in defeat. No income during rounds. Health resets per encounter. |
 | loot | pulls, pity, items | Instant weighted draws with replacement. Each item has name, weight, currency and value. A positive pity guarantees the final row by that many pulls since its last hit. Zero disables it. Counters are local to a node. |
+
+### Combat power upgrades
+
+An upgrade can include an optional nonnegative numeric `powerBonus` (default 0). Each successful purchase adds it once to that player's accumulated bonus, shared across currencies. Later encounters deal `(power + accumulated bonus) × profile skill` damage per normal hit, doubled on critical hits. Successful prestige clears the bonus; other nodes leave it unchanged. An omitted bonus preserves the original behavior. Validation rejects the project if any combat node's base power plus the sum of **all** upgrade bonuses exceeds 1,000,000, even across alternate paths or prestige resets. It does not cap power.
+
+Try [Training Yard](../examples/combat-upgrade.json) with `node cli.js check examples/combat-upgrade.json`. All 100 recruits buy a +1 power upgrade. They have 10 health, base power 4, skill 1 and no critical hits; the opponent has 9 health and deals 6 damage. With no bonus, two hits deal only 8 damage and all recruits lose. With +1 power, the second hit defeats the opponent before it can retaliate: all recruits win. Change the forge's bonus to 0 to reproduce the failing check, or import the example into the editor.
+
+The engine-neutral `balancekit/v1` export preserves `powerBonus` on upgrade nodes. The supplied Unity, Godot and Roblox integrations do not apply these bonuses to combat yet; use the simulator for route-aware combat results.
 
 ## Interpret a run
 
@@ -223,11 +231,11 @@ The default cache offers a 3% base chance of Opal. With five pulls and a five-pu
 
 ## Character matchups
 
-Run `node cli.js combat examples/harbor.json reef examples/builds.json` or use `sim.combat(project, 'reef', builds)`. The optional [build list](../examples/builds.json) overrides health, power, critical probability and/or seconds per turn. Unspecified stats use the encounter defaults. Each build needs a unique name. Compare up to 16.
+Run `node cli.js combat examples/harbor.json reef examples/builds.json` or use `sim.combat(project, 'reef', builds)`. The optional [build list](../examples/builds.json) overrides health, power, critical probability and/or seconds per turn. Unspecified stats use the encounter defaults. This standalone calculation always uses base stats or explicit build overrides; it does not infer or apply power bonuses from prior purchases. Each build needs a unique name. Compare up to 16.
 
 The model tracks the probability of still fighting after each turn by critical-hit count. Each turn costs one interval, including the opening and final turns. The player deals power × profile skill, doubled on a critical hit. If the opponent survives, the player loses enemyPower health. A win on the final possible turn counts. Health and critical events are independent across encounters.
 
-Each profile reports cumulative win probability by turn (curve), total win probability (win), mean duration of all outcomes (meanSeconds) and median and P90 durations among wins (p50WinSeconds and p90WinSeconds). When victory is impossible, win durations are null. The overall win fraction and mean duration use the project's initial profile weights. If earlier nodes filter visitors, the observed success fraction in run may differ. Use inspect to examine the actual route and individual critical hits.
+Each profile reports cumulative win probability by turn (curve), total win probability (win), mean duration of all outcomes (meanSeconds) and median and P90 durations among wins (p50WinSeconds and p90WinSeconds). When victory is impossible, win durations are null. The overall win fraction and mean duration use the project's initial profile weights. If earlier nodes filter visitors or grant power bonuses, the observed success fraction in run may differ. Use inspect to examine the actual route and individual critical hits.
 
 ## Trace a behavior
 
