@@ -1,5 +1,17 @@
 # Changes
 
+## 1.0.3 · Tutorial, replay CSV and editor shortcuts
+
+- Save a player's replay as a CSV file from the Crystal Quarry demo. Thanks to @mckaistudio.
+- Start with a short tutorial that finds and fixes a slow first upgrade. See [docs/scenarios.md](docs/scenarios.md). Thanks to @piyushh62.
+- Explore gems, banner pulls and a pity guarantee in `examples/gacha.json`. Thanks to @jay23606.
+- Open the gacha and roguelite examples from the editor's **Open** menu, thanks to @akshaytheflash. Each scenario in the menu now has a short description, thanks to @ved079.
+- Undo and redo in the editor with keyboard shortcuts. Thanks to @kanalia7355. The shortcuts are listed in the [editor guide](docs/editor.md), thanks to @piyushh62.
+- Get downloads named after your scenario, thanks to @Rahul22b. Accented letters are kept, thanks to @piyushh62.
+- Print a built-in example with `npx balancekit example mill`. Thanks to @akshaytheflash.
+- Read what each command does, and what the exit codes mean, in `--help`. Thanks to @jay23606.
+- See which file the CLI couldn't read when its JSON is broken. Thanks to @atom2558.
+
 ## 1.0.2 · MCP Registry and Connect agent
 
 - Start the MCP server with `npx balancekit mcp`. MCP Registry clients use this command. `balancekit-mcp` still works.

@@ -1,6 +1,6 @@
 {
   "name": "balancekit",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "mcpName": "io.github.jigballeta/balancekit",
   "description": "Catch pacing regressions in incremental games with deterministic player simulations",
   "license": "MIT",
